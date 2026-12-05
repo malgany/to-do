@@ -3881,8 +3881,16 @@
           countEl.className='list-counter';
           countEl.textContent = formatListProgress(completedTasks, totalTasks);
 
+          const progressEl = document.createElement('span');
+          progressEl.className = 'list-progress';
+          progressEl.setAttribute('aria-hidden', 'true');
+          const progressFill = document.createElement('span');
+          progressFill.style.width = `${totalTasks ? Math.round((completedTasks / totalTasks) * 100) : 0}%`;
+          progressEl.appendChild(progressFill);
+
           content.appendChild(txt);
           content.appendChild(countEl);
+          content.appendChild(progressEl);
 
           bodyButton.appendChild(ico);
           bodyButton.appendChild(content);

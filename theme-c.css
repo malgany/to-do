@@ -1,0 +1,339 @@
+/*
+  Proposta C — camada visual sobre style.css.
+  Muda só a apresentação: nenhuma função é adicionada ou removida.
+  Para voltar ao visual anterior, remova o <link> deste arquivo em index.html.
+  Os seletores começam com html:not(#c) para ganhar das regras por tela do style.css.
+*/
+
+html:not(.dark){
+  --bg-canvas:#F4F3EF;
+  --bg:#F4F3EF;
+  --card:#FFFFFF;
+  --card-hover:#FAFAF8;
+  --text:#17181B;
+  --muted:#5D6470;
+  --border:#E6E4DE;
+  --c-line:#EFEEE9;
+  --c-seg:#E9E7E1;
+  --c-seg-on:#FFFFFF;
+  --c-primary:#17181B;
+  --c-on-primary:#FFFFFF;
+  --c-green:#1A7F5A;
+  --c-green-soft:#E4F1EA;
+  --c-danger:#B4271B;
+  --c-check:#B8BCC4;
+  --c-backdrop:rgba(23,24,27,0.42);
+}
+html.dark{
+  --bg-canvas:#0D0F13;
+  --bg:#0D0F13;
+  --card:#161A21;
+  --card-hover:#1B2029;
+  --text:#EEF0F4;
+  --muted:#8F99A8;
+  --border:#262C37;
+  --c-line:#1F242D;
+  --c-seg:#1B2029;
+  --c-seg-on:#2A313D;
+  --c-primary:#EEF0F4;
+  --c-on-primary:#0D0F13;
+  --c-green:#2FA57A;
+  --c-green-soft:rgba(47,165,122,0.16);
+  --c-danger:#FF8A7D;
+  --c-check:#4A5363;
+  --c-backdrop:rgba(0,0,0,0.6);
+}
+
+/* ---------- Base de todas as telas ---------- */
+html:not(#c) body,
+html:not(#c) body .frame,
+html:not(#c) body header.appbar,
+html:not(#c) body .screen.screen{background:var(--bg)}
+html:not(#c) body button{font-family:inherit}
+html:not(#c) body header.appbar{border-bottom:0}
+html:not(#c) body .back-btn,
+html:not(#c) body.list-detail-screen-active .icon-btn,
+html:not(#c) body.task-detail-screen-active .icon-btn,
+html:not(#c) body.quick-list-screen-active .icon-btn{width:44px;height:44px;color:var(--text)}
+html:not(#c) body button.primary{background:var(--c-primary);border-color:var(--c-primary);color:var(--c-on-primary)}
+
+/* ---------- Tela de listas ---------- */
+html:not(#c) body.lists-screen-active header.appbar{padding:24px 16px 6px 20px;align-items:center}
+html:not(#c) body.lists-screen-active .app-title{color:var(--text);font-size:28px;font-weight:700;letter-spacing:-0.02em}
+html:not(#c) body.lists-screen-active .app-subtitle{color:var(--muted);font-size:13px}
+html:not(#c) body.lists-screen-active .appbar-right{gap:6px;min-width:0;padding-top:0}
+html:not(#c) body.lists-screen-active #btnImportCode{
+  width:auto;height:40px;padding:0 12px;gap:6px;border-radius:20px;
+  background:var(--card);color:var(--text);border:1px solid var(--border);box-shadow:none;font-size:14px;font-weight:500;
+}
+html:not(#c) body.lists-screen-active #btnImportCode svg{width:16px;height:16px}
+.icon-btn-label{font-size:14px;font-weight:500;line-height:1}
+html:not(#c) body.lists-screen-active #appMenuBtn{
+  width:40px;height:40px;border-radius:20px;background:var(--card);color:var(--text);border:1px solid var(--border);box-shadow:none;font-size:20px;
+}
+html:not(#c) #screenLists.screen{padding:4px 16px calc(100px + env(safe-area-inset-bottom))}
+html:not(#c) body.lists-screen-active .lists{gap:8px}
+html:not(#c) .lists-heading{font-size:13px;font-weight:600;color:var(--muted);margin:10px 4px 0}
+html:not(#c) .list-date-divider{color:var(--muted);font-weight:600}
+
+html:not(#c) .shopping-home-bar{padding:0;margin-top:14px}
+html:not(#c) .shopping-scope-tabs{border:0;background:var(--c-seg);border-radius:14px;padding:4px}
+html:not(#c) .shopping-scope-tab{min-height:38px;border-radius:10px;font-weight:600;font-size:14px}
+html:not(#c) .shopping-scope-tab.active{background:var(--c-seg-on);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+html:not(#c) .shopping-scope-count{min-width:20px;height:20px;font-size:12px;background:var(--border);color:var(--muted)}
+html:not(#c) .shopping-scope-tab.active .shopping-scope-count{background:var(--c-primary);color:var(--c-on-primary)}
+html:not(#c) .shopping-utility-button{color:var(--c-green)}
+
+html:not(#c) body.lists-screen-active .list-card{
+  min-height:0;border:0;border-radius:16px;background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.05);
+  grid-template-columns:minmax(0,1fr) 36px;
+}
+html:not(#c) body.lists-screen-active .list-card-body{min-height:64px;grid-template-columns:40px minmax(0,1fr);gap:14px;padding:12px 0 12px 14px}
+html:not(#c) .list-icon{width:40px;height:40px;border-radius:12px}
+html:not(#c) .list-initial{font-size:14px;font-weight:700}
+html:not(#c) body.lists-screen-active .list-title{font-size:16px;font-weight:600;color:var(--text)}
+html:not(#c) body.lists-screen-active .list-counter{font-size:13px;font-weight:400;color:var(--muted)}
+html:not(#c) body.lists-screen-active .list-card-open{width:36px;height:48px;color:var(--muted)}
+.list-progress{display:block;height:4px;border-radius:2px;background:var(--c-line);overflow:hidden;margin-top:4px}
+.list-progress>span{display:block;height:100%;border-radius:2px;background:var(--c-green)}
+
+/* Botões flutuantes viram dois botões com nome, lado a lado */
+html:not(#c) body.lists-screen-active #btnQuickList,
+html:not(#c) body.lists-screen-active #btnNewList{
+  bottom:calc(20px + env(safe-area-inset-bottom));
+  width:calc((min(100vw, 420px) - 42px) / 2);height:52px;border-radius:16px;
+  gap:8px;font-size:15px;font-weight:600;box-shadow:0 6px 18px rgba(0,0,0,.08);
+}
+html:not(#c) body.lists-screen-active #btnQuickList{
+  left:max(16px, calc(50% - 194px));right:auto;
+  background:var(--card);color:var(--text);border:1px solid var(--border);
+}
+html:not(#c) body.lists-screen-active #btnQuickList svg{width:18px;height:18px}
+html:not(#c) body.lists-screen-active #btnNewList{
+  right:max(16px, calc(50% - 194px));left:auto;
+  background:var(--c-primary);color:var(--c-on-primary);
+}
+html:not(#c) body.lists-screen-active #btnNewList .icon{font-size:18px;transform:none}
+html:not(#c) body.lists-screen-active #btnQuickList .sr-only,
+html:not(#c) body.lists-screen-active #btnNewList .sr-only{
+  position:static;width:auto;height:auto;margin:0;overflow:visible;clip:auto;white-space:nowrap;
+}
+html:not(#c) body.lists-screen-active #btnQuickList:hover,
+html:not(#c) body.lists-screen-active #btnNewList:hover{transform:none}
+html:not(#c) .empty-cta{background:var(--c-primary);color:var(--c-on-primary);box-shadow:none}
+
+/* ---------- Menu ⋮ como folha que sobe de baixo ---------- */
+html:not(#c) .app-menu{
+  position:fixed;top:auto;bottom:0;left:50%;right:auto;transform:translateX(-50%);
+  width:min(100vw, 420px);min-width:0;padding:10px 16px calc(20px + env(safe-area-inset-bottom));
+  border:0;border-radius:24px 24px 0 0;background:var(--card);
+  box-shadow:0 0 0 100vmax var(--c-backdrop);z-index:200;
+}
+html:not(#c) .app-menu::before{content:"";display:block;width:40px;height:4px;border-radius:2px;background:var(--border);margin:0 auto 12px}
+html:not(#c) .app-menu-item{
+  display:flex;align-items:center;gap:14px;min-height:50px;padding:0 14px;
+  margin-top:4px;border-radius:12px;background:var(--bg);font-size:16px;color:var(--text);
+}
+html:not(#c) .app-menu-item::before{
+  content:"";width:20px;height:20px;flex-shrink:0;background:var(--muted);
+  -webkit-mask:var(--menu-icon) center/contain no-repeat;mask:var(--menu-icon) center/contain no-repeat;
+}
+html:not(#c) #themeToggleAction,
+html:not(#c) #resetAppAction,
+html:not(#c) #deleteListAction{margin-top:12px}
+html:not(#c) #themeToggleAction{justify-content:flex-end;gap:4px;padding:6px}
+html:not(#c) #themeToggleAction::before{display:none}
+html:not(#c) #themeToggleAction::after{content:"Tema";order:-1;margin-right:auto;padding-left:8px;font-size:16px;color:var(--text)}
+html:not(#c) .theme-choice{border:0;background:var(--c-seg);color:var(--muted);width:48px;height:36px}
+html:not(#c) .theme-choice.active{background:var(--c-primary);color:var(--c-on-primary);box-shadow:none}
+html:not(#c) #deleteListAction{color:var(--c-danger)}
+html:not(#c) #deleteListAction::before{background:var(--c-danger)}
+html:not(#c) .app-menu-item:hover,
+html:not(#c) .app-menu-item:focus-visible{background:var(--card-hover)}
+#shoppingHistoryAction{--menu-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 3'/%3E%3C/svg%3E")}
+#shoppingSettingsAction{--menu-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12'/%3E%3Ccircle cx='16' cy='6' r='2'/%3E%3Ccircle cx='10' cy='12' r='2'/%3E%3Ccircle cx='18' cy='18' r='2'/%3E%3C/svg%3E")}
+#selectTasksAction{--menu-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='7' height='7' rx='2'/%3E%3Crect x='3' y='14' width='7' height='7' rx='2'/%3E%3Cpath d='M14 6.5h7M14 17.5h7'/%3E%3C/svg%3E")}
+#shareListAction{--menu-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Ccircle cx='18' cy='5' r='3'/%3E%3Ccircle cx='6' cy='12' r='3'/%3E%3Ccircle cx='18' cy='19' r='3'/%3E%3Cpath d='M8.6 13.5l6.8 4M15.4 6.5l-6.8 4'/%3E%3C/svg%3E")}
+#resetAppAction{--menu-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5'/%3E%3C/svg%3E")}
+#exitAppAction{--menu-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9'/%3E%3C/svg%3E")}
+#deleteListAction{--menu-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3'/%3E%3C/svg%3E")}
+
+/* ---------- Lista de tarefas ---------- */
+html:not(#c) body.list-detail-screen-active header.appbar{padding:16px 12px 0}
+html:not(#c) #screenListDetail.screen{padding:0 16px calc(96px + env(safe-area-inset-bottom))}
+html:not(#c) body.list-detail-screen-active .list-header{margin-top:0;padding:0 4px}
+html:not(#c) body.list-detail-screen-active .list-name{color:var(--text);font-size:30px;font-weight:700;letter-spacing:-0.02em}
+
+html:not(#c) .task-filter-chips{gap:3px;margin-top:16px;padding:3px;border-radius:12px;background:var(--c-seg)}
+html:not(#c) .task-filter-chip,
+html:not(#c) .task-filter-chip.active,
+html:not(#c) .task-filter-chip[data-filter="done"].active{
+  height:34px;border:0;border-radius:9px;background:transparent;color:var(--muted);box-shadow:none;font-size:13px;font-weight:600;
+}
+html:not(#c) .task-filter-chip.active,
+html:not(#c) .task-filter-chip[data-filter="done"].active{background:var(--c-seg-on);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+html:not(#c) .task-filter-count{font-weight:500}
+
+/* Linhas: um bloco branco por sequência de tarefas, divididas por uma linha fina */
+html:not(#c) body.list-detail-screen-active .tasks{gap:0;margin-top:14px}
+html:not(#c) body.list-detail-screen-active .task{border-radius:0}
+html:not(#c) body.list-detail-screen-active .task:first-child,
+html:not(#c) body.list-detail-screen-active :not(.task) + .task{border-top-left-radius:16px;border-top-right-radius:16px}
+html:not(#c) body.list-detail-screen-active .task:last-child,
+html:not(#c) body.list-detail-screen-active .task:has(+ :not(.task)){border-bottom-left-radius:16px;border-bottom-right-radius:16px}
+html:not(#c) body.list-detail-screen-active .task-body{
+  min-height:52px;padding:4px 4px 4px 14px;gap:12px;border:0;border-radius:0;background:var(--card);box-shadow:none;
+}
+html:not(#c) body.list-detail-screen-active .task + .task .task-body{border-top:1px solid var(--c-line)}
+html:not(#c) body.list-detail-screen-active .task:hover .task-body{background:var(--card);box-shadow:none}
+html:not(#c) body.list-detail-screen-active .task .text{font-size:15px;font-weight:500;color:var(--text)}
+html:not(#c) body.list-detail-screen-active .task.done .task-body .text{color:var(--muted);text-decoration:line-through}
+html:not(#c) body.list-detail-screen-active .checkbox-round{width:22px;height:22px;border-color:var(--c-check)}
+html:not(#c) body.list-detail-screen-active .checkbox-round.checked{border-color:var(--c-primary);background:var(--c-primary);color:var(--c-on-primary)}
+html:not(#c) body.list-detail-screen-active.task-filter-done-active .task.done .checkbox-round.checked{border-color:var(--c-green);background:var(--c-green);color:#fff}
+html:not(#c) body.list-detail-screen-active .task.not-have .checkbox-round.checked,
+html:not(#c) body.list-detail-screen-active.task-filter-done-active .task.done.not-have .checkbox-round.checked{border-color:#F59E0B;background:#FBBF24;color:#422006}
+html:not(#c) body.list-detail-screen-active .toast-container{bottom:calc(84px + env(safe-area-inset-bottom))}
+html:not(#c) body.list-detail-screen-active .drag-handle{width:32px;height:44px;color:var(--c-check)}
+html:not(#c) body.list-detail-screen-active .task-group{
+  border:1.5px solid var(--group-color);border-radius:18px;padding:6px;margin:10px 0;
+}
+html:not(#c) body.list-detail-screen-active .task-group .task{margin-bottom:0}
+html:not(#c) body.list-detail-screen-active .task-group .task:first-child{border-top-left-radius:13px;border-top-right-radius:13px}
+html:not(#c) body.list-detail-screen-active .task-group .task:last-child{border-bottom-left-radius:13px;border-bottom-right-radius:13px}
+html:not(#c) .task-status-divider{margin:18px 4px 8px;color:var(--muted);font-weight:600}
+html:not(#c) .task-status-divider::before{display:none}
+html:not(#c) .task-priority{font-weight:600}
+
+/* Dica de gestos */
+html:not(#c) .task-reorder-hint{margin-top:14px;color:var(--muted);font-size:12px;font-weight:500}
+html:not(#c) .task-reorder-hint span:first-child{display:none}
+
+/* Botão + vira o campo "Adicionar uma tarefa" fixo embaixo (abre o mesmo compositor) */
+html:not(#c) body.list-detail-screen-active #openComposer{
+  left:max(16px, calc(50% - 194px));right:max(16px, calc(50% - 194px));
+  bottom:calc(16px + env(safe-area-inset-bottom));
+  width:auto;height:52px;border-radius:26px;padding:0 6px 0 20px;justify-content:space-between;
+  background:var(--card);border:1px solid var(--border);box-shadow:0 6px 18px rgba(0,0,0,.08);
+  font-size:0;color:var(--muted);
+}
+html:not(#c) body.list-detail-screen-active #openComposer::before{content:"Adicionar uma tarefa";font-size:16px;font-weight:400}
+html:not(#c) body.list-detail-screen-active #openComposer::after{
+  content:"+";display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:20px;
+  background:var(--c-primary);color:var(--c-on-primary);font-size:24px;font-weight:400;line-height:1;
+}
+html:not(#c) body.list-detail-screen-active #openComposer:hover{transform:none}
+html:not(#c) .composer-overlay{border-radius:20px 20px 0 0;padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+html:not(#c) .composer-overlay input{border-radius:24px;padding:12px 18px;background:var(--bg)}
+html:not(#c) .composer-overlay .send-btn{border-radius:24px;background:var(--c-primary);color:var(--c-on-primary)}
+
+/* Selecionar tarefas: mesma barra, visual neutro */
+html:not(#c) .selection-toolbar{border:0;background:var(--card);box-shadow:none;border-radius:16px}
+html:not(#c) .selection-count{color:var(--text);font-weight:600}
+html:not(#c) .selection-actions .btn,
+html:not(#c) .selection-actions .btn:not(:disabled){background:var(--card);border:1px solid var(--border);color:var(--text);box-shadow:none;border-radius:12px}
+html:not(#c) #groupSelectionButton:not(:disabled){background:var(--c-primary);border-color:var(--c-primary);color:var(--c-on-primary)}
+html:not(#c) .selection-actions .btn:disabled{background:var(--card);border-color:var(--border);color:var(--muted)}
+html:not(#c) body.list-detail-screen-active .task.selected .task-body{background:var(--card-hover);box-shadow:none;border-color:transparent}
+html:not(#c) body.list-detail-screen-active .selection-checkbox{border-color:var(--c-check);color:var(--c-on-primary);border-radius:7px}
+html:not(#c) body.list-detail-screen-active .task.selected .selection-checkbox{background:var(--c-primary);border-color:var(--c-primary);color:var(--c-on-primary)}
+html:not(#c) .selection-toolbar:not([hidden]) ~ #tasksContainer .task-group{background:transparent;box-shadow:none}
+
+/* ---------- Lista de compra ---------- */
+html:not(#c) .shopping-tools{margin:14px 0 0;gap:8px}
+html:not(#c) .shopping-tools .btn{height:46px;border-radius:14px;font-size:15px;font-weight:600}
+html:not(#c) .shopping-tools > .btn:only-child{
+  grid-column:1/-1;justify-self:start;width:auto;height:36px;padding:0 14px;border-radius:18px;
+  background:var(--card);border:1px solid var(--border);color:var(--text);font-size:13px;font-weight:500;
+}
+html:not(#c) .shopping-suggestions{background:var(--card);border:1px solid var(--border);color:var(--text)}
+html:not(#c) .shopping-tools button.btn.primary,
+html:not(#c) .shopping-tools button.btn.primary:hover{background:var(--c-green);border-color:var(--c-green);color:#fff}
+html:not(#c) .shopping-copy-house{border:0!important;height:36px!important;justify-self:start;color:var(--c-green)!important;font-size:13px!important;padding:0 4px!important}
+html:not(#c) .shopping-category-heading{padding:16px 4px 6px;font-size:13px;font-weight:600;color:var(--muted)}
+html:not(#c) .shopping-category-items,
+html:not(#c) .shopping-status-section{gap:0}
+html:not(#c) .shopping-dialog button.btn.primary{background:var(--c-primary);border-color:var(--c-primary);color:var(--c-on-primary)}
+
+/* ---------- Detalhe da tarefa ---------- */
+html:not(#c) body.task-detail-screen-active header.appbar{padding:16px 12px 0}
+html:not(#c) #screenTaskDetail.screen{padding:0 16px calc(24px + env(safe-area-inset-bottom))}
+html:not(#c) .task-detail{gap:22px}
+html:not(#c) .task-list-chip{height:26px;padding:0 10px;border-radius:13px;font-size:12px;font-weight:600}
+html:not(#c) .task-detail-title{font-size:26px;font-weight:700;line-height:1.25;min-height:0}
+html:not(#c) .task-detail-row{min-height:56px;border:0;border-radius:16px;box-shadow:none;background:var(--card)}
+html:not(#c) .task-detail-complete-label{color:var(--text);font-size:16px;font-weight:400}
+html:not(#c) .task-priority-title,
+html:not(#c) .task-media-title{font-size:13px;font-weight:600;color:var(--muted)}
+html:not(#c) .task-priority-option{
+  display:flex;align-items:center;justify-content:center;gap:6px;height:42px;
+  border:1px solid var(--border);background:var(--card);color:var(--text);box-shadow:none;font-size:14px;font-weight:500;
+}
+html:not(#c) .task-priority-option.priority-high::before,
+html:not(#c) .task-priority-option.priority-medium::before,
+html:not(#c) .task-priority-option.priority-low::before{content:"";width:8px;height:8px;border-radius:4px;flex-shrink:0}
+html:not(#c) .task-priority-option.priority-high::before{background:#D9483B}
+html:not(#c) .task-priority-option.priority-medium::before{background:#C98A12}
+html:not(#c) .task-priority-option.priority-low::before{background:#2F6FE0}
+html:not(#c) .task-priority-option.active,
+html:not(#c) .task-priority-option.priority-high.active,
+html:not(#c) .task-priority-option.priority-medium.active,
+html:not(#c) .task-priority-option.priority-low.active{background:var(--c-primary);border-color:var(--c-primary);color:var(--c-on-primary)}
+html:not(#c) .photo-grid-empty{min-height:88px;border:1px dashed var(--border);background:var(--card);color:var(--muted);flex-direction:row;gap:10px}
+html:not(#c) .photo-grid-empty svg{width:22px;height:22px}
+html:not(#c) .photo-grid-empty p{color:var(--muted);font-size:14px;font-weight:400}
+html:not(#c) .photo-grid-empty span{display:none}
+html:not(#c) .task-media-footer{gap:14px}
+html:not(#c) .task-media-footer button.photo-action,
+html:not(#c) .task-media-footer button.photo-action.primary,
+html:not(#c) .task-media-footer button.photo-action:not(.primary){
+  height:48px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:15px;font-weight:600;
+}
+html:not(#c) .task-media-footer button.task-delete-action{height:48px;background:transparent;color:var(--c-danger);font-size:15px;font-weight:600}
+
+/* ---------- Pré-listas ---------- */
+html:not(#c) body.quick-list-screen-active header.appbar{padding:16px 12px 0}
+html:not(#c) #screenQuickList.screen{padding:0 16px calc(24px + env(safe-area-inset-bottom))}
+html:not(#c) .quick-list-header{margin-top:0;padding:0 4px}
+html:not(#c) .quick-list-title{font-size:28px;font-weight:700;letter-spacing:-0.02em;color:var(--text)}
+html:not(#c) .quick-list-subtitle{font-weight:400;color:var(--muted)}
+html:not(#c) .quick-template-grid{gap:14px}
+html:not(#c) .quick-template-card{
+  flex-direction:column;align-items:flex-start;justify-content:flex-end;min-height:0;padding:140px 16px 14px;
+  border:0;border-radius:20px;background:var(--card);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.06);
+}
+html:not(#c) .quick-template-card::before{inset:0 0 auto 0;height:128px;border-radius:0;background-image:var(--quick-template-bg)}
+html:not(#c) .quick-template-content{max-width:100%}
+html:not(#c) .quick-template-title{color:var(--text);font-size:18px;font-weight:700;text-shadow:none}
+html:not(#c) .quick-template-subtitle{color:var(--muted);font-size:13px;font-weight:400;text-shadow:none}
+
+html:not(#c) .quick-accordion{gap:0;border-radius:18px;overflow:hidden;background:var(--card)}
+html:not(#c) .quick-accordion-group{border:0;border-radius:0;box-shadow:none;background:var(--card)}
+html:not(#c) .quick-accordion-group + .quick-accordion-group{border-top:1px solid var(--c-line)}
+html:not(#c) .quick-accordion-header{min-height:52px;padding:0 16px}
+html:not(#c) .quick-accordion-title{font-size:16px;font-weight:600}
+html:not(#c) .quick-accordion-meta{background:var(--c-green)}
+html:not(#c) .quick-accordion-meta.muted{background:var(--c-seg);color:var(--muted)}
+html:not(#c) .quick-accordion-panel{padding:0;gap:0}
+html:not(#c) .quick-item-row{min-height:54px;border-radius:0;padding:8px 12px 8px 16px;border-top:1px solid var(--c-line)}
+html:not(#c) .quick-item-row.selected{background:var(--c-green-soft);box-shadow:none}
+html:not(#c) .quick-item-check{border-color:var(--c-check)}
+html:not(#c) .quick-item-row.selected .quick-item-check{border-color:var(--c-green);background:var(--c-green)}
+html:not(#c) .quick-item-name{font-size:15px;font-weight:500}
+html:not(#c) .quick-item-row.selected .quick-item-name{font-weight:600}
+html:not(#c) .quick-stepper{border:0;background:var(--c-seg)}
+html:not(#c) .quick-stepper-button{background:transparent;color:var(--text)}
+html:not(#c) .quick-item-row:not(.selected) .quick-stepper{opacity:.55}
+html:not(#c) .quick-item-row.selected .quick-stepper{background:var(--c-green-soft)}
+html:not(#c) .quick-item-row.selected .quick-stepper-button{color:var(--c-green)}
+html:not(#c) .quick-save-bar{background:var(--card);margin:0 -16px;padding:12px 16px calc(16px + env(safe-area-inset-bottom));border-top:1px solid var(--border)}
+html:not(#c) .quick-save-summary{color:var(--text);font-size:15px;font-weight:600}
+html:not(#c) body button.quick-save-button,
+html:not(#c) body button.quick-save-button:disabled{background:var(--c-green);border-color:var(--c-green);color:#fff;border-radius:16px;height:50px}
+
+/* ---------- Diálogos e avisos ---------- */
+html:not(#c) .modal,
+html:not(#c) .share-dialog{border-radius:20px}
+html:not(#c) .toast{border-radius:14px}
+html:not(#c) .toast.success{border-color:var(--c-green);color:var(--text)}
+html:not(#c) .toast-action{color:var(--c-green)}

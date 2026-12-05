@@ -1,9 +1,10 @@
-const CACHE_NAME = 'todo-pwa-v61';
+const CACHE_NAME = 'todo-pwa-v62';
 const ASSETS = [
   './',
   './index.html',
   './style.css?v=1.5.3',
-  './script.js?v=1.8.3',
+  './theme-c.css?v=1',
+  './script.js?v=1.8.4',
   './vendor/sortable.min.js?v=1.15.0',
   './shopping-catalog.js?v=1',
   './shopping-core.js?v=1',
