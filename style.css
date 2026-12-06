@@ -2426,3 +2426,9 @@ html:not(.dark) body.list-detail-screen-active .tasks-empty-state{
 }
 
 [hidden]{display:none!important}
+
+/* Listas finalizadas: vão para o fim e ficam esmaecidas */
+.list-card.is-finished{opacity:.55;filter:saturate(.35)}
+.list-card.is-finished:hover,
+.list-card.is-finished:focus-within{opacity:.8}
+.list-finished-divider{margin-top:14px}

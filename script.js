@@ -3111,6 +3111,11 @@
         return divider;
       }
 
+      function isListFinished(list){
+        const tasks = getVisibleListTasks(list);
+        return tasks.length > 0 && tasks.every((task)=> !!task.done);
+      }
+
       function compareListsByCreation(a, b){
         const timestampDiff = getListCreatedAt(b) - getListCreatedAt(a);
         if(timestampDiff){ return timestampDiff; }
@@ -3834,10 +3839,26 @@
 
         const todayKey = getLocalDateKey(nowTs());
         let currentDateKey = '';
-        visibleLists.slice().sort(compareListsByCreation).forEach((l)=>{
+        // Listas não finalizadas ficam sempre no topo; as finalizadas vão para o fim, esmaecidas.
+        const sortedLists = visibleLists.slice().sort(compareListsByCreation);
+        const pendingLists = sortedLists.filter((l)=> !isListFinished(l));
+        const finishedLists = sortedLists.filter((l)=> isListFinished(l));
+        let finishedHeaderShown = false;
+        pendingLists.concat(finishedLists).forEach((l)=>{
+          const isFinished = isListFinished(l);
+          if(isFinished && !finishedHeaderShown){
+            finishedHeaderShown = true;
+            const finishedDivider = document.createElement('div');
+            finishedDivider.className = 'list-date-divider list-finished-divider';
+            const finishedLabel = document.createElement('span');
+            finishedLabel.className = 'list-date-divider-label';
+            finishedLabel.textContent = 'Finalizadas';
+            finishedDivider.appendChild(finishedLabel);
+            listsContainer.appendChild(finishedDivider);
+          }
           const createdAt = getListCreatedAt(l);
           const createdDateKey = getLocalDateKey(createdAt);
-          if(createdDateKey !== currentDateKey){
+          if(!isFinished && createdDateKey !== currentDateKey){
             if(createdDateKey !== todayKey){
               listsContainer.appendChild(createListDateDivider(createdAt));
             }
@@ -3848,7 +3869,7 @@
           const completedTasks = visibleTasks.filter((task)=> !!task.done).length;
 
           const card = document.createElement('div');
-          card.className='list-card';
+          card.className = isFinished ? 'list-card is-finished' : 'list-card';
           card.tabIndex=0;
           card.dataset.id = l.id; // Atributo data para sorting
           card.addEventListener('click', ()=> openList(l.id));
