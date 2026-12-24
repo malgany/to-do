@@ -1,10 +1,12 @@
-const CACHE_NAME = 'todo-pwa-v63';
+const CACHE_NAME = 'todo-pwa-v64';
+// Cache próprio: a letra não se perde quando o app muda de versão.
+const FONT_CACHE = 'todo-fonts-v1';
 const ASSETS = [
   './',
   './index.html',
   './style.css?v=1.5.4',
-  './theme-c.css?v=1',
-  './script.js?v=1.8.5',
+  './theme-feira.css?v=1',
+  './script.js?v=1.9.0',
   './vendor/sortable.min.js?v=1.15.0',
   './shopping-catalog.js?v=1',
   './shopping-core.js?v=1',
@@ -13,7 +15,7 @@ const ASSETS = [
   './shopping-config.js?v=2',
   './shopping-storage.js?v=1',
   './shopping-store.js?v=2',
-  './shopping-ui.js?v=8',
+  './shopping-ui.js?v=9',
   './shopping-cloud.js?v=2',
   './manifest.json?v=1.0.1',
   './assets/quick-lists/quick-market.jpg',
@@ -33,7 +35,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)))
+      Promise.all(keys.filter((key) => key !== CACHE_NAME && key !== FONT_CACHE).map((key) => caches.delete(key)))
     )
   );
   self.clients.claim();
@@ -43,6 +45,19 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
+  // A letra do app (Google Fonts) fica guardada para abrir igual sem conexão.
+  if(url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com'){
+    event.respondWith(
+      caches.match(request).then((cached) => cached || fetch(request).then((response) => {
+        if(response.ok){
+          const copy = response.clone();
+          caches.open(FONT_CACHE).then((cache) => cache.put(request, copy));
+        }
+        return response;
+      }))
+    );
+    return;
+  }
   // Never cache Firebase API, authentication, function or model responses.
   if(url.origin !== self.location.origin && !(url.hostname === 'www.gstatic.com' && url.pathname.startsWith('/firebasejs/'))) return;
   const isFreshAsset = request.mode === 'navigate' || ['.html', '.js', '.css'].some((ext) => url.pathname.endsWith(ext));

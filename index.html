@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#F3F4F6" />
+  <meta name="theme-color" content="#FFFFFF" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>To‑Do List</title>
@@ -21,13 +21,16 @@
         if(isDark){
           document.documentElement.classList.add('dark');
           var themeMeta = document.querySelector('meta[name="theme-color"]');
-          if(themeMeta){ themeMeta.setAttribute('content', '#05080C'); }
+          if(themeMeta){ themeMeta.setAttribute('content', '#14110D'); }
         }
       }catch(_){ }
     })();
   </script>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <!-- Letra do app. Entra sem travar a abertura; o service worker guarda para uso offline. -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&amp;display=swap" crossorigin media="print" onload="this.media='all'" />
   <link rel="stylesheet" href="style.css?v=1.5.4" />
-  <link rel="stylesheet" href="theme-c.css?v=1" />
+  <link rel="stylesheet" href="theme-feira.css?v=1" />
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-E132M7DYY4"></script>
   <script>
@@ -42,20 +45,29 @@
   <div id="app" class="frame" role="application">
     <header class="appbar">
       <div class="appbar-left">
-        <button id="globalBackBtn" class="back-btn" type="button" aria-label="Voltar" hidden>←</button>
+        <button id="globalBackBtn" class="back-btn" type="button" aria-label="Voltar" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 12H4M10 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </button>
         <div class="app-title-group">
           <div class="app-title" id="appTitle">To‑Do</div>
           <div class="app-subtitle" id="appSubtitle">Hoje</div>
         </div>
       </div>
       <div class="appbar-right">
+        <!-- Ação principal da tela, preenchida por shopping-ui.js -->
+        <div id="listTopAction" class="appbar-slot appbar-slot-list"></div>
+        <div id="quickTopAction" class="appbar-slot appbar-slot-quick"></div>
+        <div class="task-list-chip" aria-label="Lista atual"><span id="taskDetailListName">Lista</span></div>
         <button id="btnImportCode" class="icon-btn soft" type="button" aria-label="Importar lista por código" aria-haspopup="dialog">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <path d="M3 3h7v7H3V3zm2 2v3h3V5H5zm7-2h7v7h-7V3zm2 2v3h3V5h-3zM3 14h7v7H3v-7zm2 2v3h3v-3H5zm11-2h2v2h-2v-2zm4 0h2v2h-2v-2zm-4 4h2v2h-2v-2zm4 0h2v5h-5v-5h-1v-2h2v2h2z" fill="currentColor"></path>
           </svg>
           <span class="icon-btn-label">Código</span>
         </button>
-        <button id="appMenuBtn" class="icon-btn" type="button" aria-label="Mais opções" aria-haspopup="true" aria-expanded="false" hidden>⋮</button>
+        <button id="appMenuBtn" class="icon-btn" type="button" aria-label="Mais opções" aria-haspopup="true" aria-expanded="false" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5h.01M12 12h.01M12 19h.01" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" /></svg>
+        </button>
+        <div id="appMenuScrim" class="app-menu-scrim" hidden></div>
         <div id="appMenu" class="app-menu" role="menu" hidden>
           <button id="shoppingHistoryAction" class="app-menu-item" type="button" role="menuitem">Histórico</button>
           <button id="shoppingSettingsAction" class="app-menu-item" type="button" role="menuitem">Ajustes</button>
@@ -92,11 +104,10 @@
       <div class="lists" id="listsContainer">
         <div class="centered-empty" id="noLists">
           <div class="empty-illustration" aria-hidden="true">
-            <svg viewBox="0 0 80 80" role="presentation" focusable="false">
-              <rect x="12" y="16" width="56" height="48" rx="12" fill="var(--brand-50)" />
-              <rect x="20" y="26" width="40" height="6" rx="3" fill="var(--brand-100, #DCE6FE)" />
-              <rect x="20" y="38" width="32" height="6" rx="3" fill="var(--brand-100, #DCE6FE)" />
-              <rect x="20" y="50" width="24" height="6" rx="3" fill="var(--brand-100, #DCE6FE)" />
+            <svg viewBox="0 0 120 96" role="presentation" focusable="false">
+              <path class="empty-sheet-1" d="M0 20A20 20 0 0 1 20 0H100A20 20 0 0 1 120 20V96H0Z" />
+              <path class="empty-sheet-2" d="M0 50A20 20 0 0 1 20 30H100A20 20 0 0 1 120 50V96H0Z" />
+              <path class="empty-sheet-3" d="M0 80A20 20 0 0 1 20 60H100A20 20 0 0 1 120 80V96H0Z" />
             </svg>
           </div>
           <h2 class="empty-title">Crie sua primeira lista</h2>
@@ -104,16 +115,20 @@
           <button class="empty-cta" type="button">Nova lista</button>
         </div>
       </div>
-      <button id="btnNewList" class="fab-primary" type="button" aria-haspopup="dialog" aria-label="Nova lista">
-        <span class="icon">＋</span>
-        <span class="sr-only">Nova lista</span>
-      </button>
-      <button id="btnQuickList" class="fab-secondary" type="button" aria-label="Criar lista rápida">
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
-        <span class="sr-only">Pré-listas</span>
-      </button>
+      <div class="home-bar">
+        <button id="btnQuickList" class="home-bar-button" type="button" aria-label="Criar lista rápida">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span>Pré-listas</span>
+        </button>
+        <button id="btnNewList" class="home-bar-button home-bar-primary" type="button" aria-haspopup="dialog" aria-label="Nova lista">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
+          </svg>
+          <span>Nova lista</span>
+        </button>
+      </div>
     </main>
 
     <!-- Screen: Quick Lists -->
@@ -140,9 +155,7 @@
     <!-- Screen: Single List -->
     <section id="screenListDetail" class="screen" aria-label="Detalhes da Lista">
       <div class="list-header">
-        <div style="display:flex;align-items:center;gap:8px">
-          <div id="currentListName" class="list-name" tabindex="0" role="button" aria-haspopup="dialog">Título</div>
-        </div>
+        <div id="currentListName" class="list-name" tabindex="0" role="button" aria-haspopup="dialog" title="Renomear lista">Título</div>
       </div>
 
       <div id="taskFilterChips" class="task-filter-chips" role="tablist" aria-label="Filtrar tarefas"></div>
@@ -155,6 +168,7 @@
           <button id="cancelSelectionButton" class="btn" type="button">Cancelar</button>
         </div>
       </div>
+      <div class="screen-sheet list-sheet">
       <div class="tasks" id="tasksContainer" aria-live="polite"></div>
 
       <!-- completed group -->
@@ -172,31 +186,22 @@
         <span>Deslize → Não Tem · ← Excluir · segure para reordenar</span>
       </div>
 
-      <!-- Floating + (right) -->
+      <!-- Abre o campo de nova tarefa -->
       <button id="openComposer" class="fab" aria-label="Adicionar">+</button>
-      
-      <!-- Lixeira para exclusão por drag and drop -->
+      </div>
     </section>
 
     <!-- Screen: Task Detail -->
     <section id="screenTaskDetail" class="screen" aria-label="Tarefa">
       <div class="task-detail">
-        <div class="task-list-chip" aria-label="Lista atual">
-          <span class="task-list-chip-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
-              <path d="M8.5 7.5V6.2A2.2 2.2 0 0 1 10.7 4h2.6a2.2 2.2 0 0 1 2.2 2.2v1.3M5.5 8h13A1.5 1.5 0 0 1 20 9.5v7A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5v-7A1.5 1.5 0 0 1 5.5 8ZM9.5 13h5M12 10.8v4.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-          </span>
-          <span id="taskDetailListName">Lista</span>
-        </div>
-
         <div id="taskDetailText" class="task-detail-title text" contenteditable="true" spellcheck="false" aria-label="Editar tarefa"></div>
 
         <div class="task-detail-row" id="taskDetailRow">
           <button id="taskDetailCheckbox" class="checkbox-round" aria-label="Concluir tarefa"></button>
-          <span class="task-detail-complete-label">Marcar como concluída</span>
+          <span id="taskDetailStatusLabel" class="task-detail-complete-label">Marcar como concluída</span>
         </div>
 
+        <div class="screen-sheet detail-sheet">
         <section class="task-priority-panel" aria-label="Prioridade da tarefa">
           <h2 class="task-priority-title">Prioridade</h2>
           <div id="taskPriorityOptions" class="task-priority-options" role="radiogroup" aria-label="Prioridade da tarefa">
@@ -247,6 +252,7 @@
             </span>
             Excluir tarefa
           </button>
+        </div>
         </div>
       </div>
 
@@ -989,8 +995,8 @@
   <script src="shopping-config.js?v=2"></script>
   <script src="shopping-storage.js?v=1"></script>
   <script src="shopping-store.js?v=2"></script>
-  <script src="shopping-ui.js?v=8"></script>
+  <script src="shopping-ui.js?v=9"></script>
   <script src="shopping-cloud.js?v=2"></script>
-  <script src="script.js?v=1.8.5"></script>
+  <script src="script.js?v=1.9.0"></script>
 </body>
 </html>

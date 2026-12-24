@@ -14,7 +14,9 @@
       this.dialog.addEventListener('click',e=>{if(e.target===this.dialog){const r=this.dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)this.dialog.close();}});
       const home=document.getElementById('screenLists');this.homeBar=node('div',undefined,'shopping-home-bar');home.prepend(this.homeBar);
       this.bar=node('div',undefined,'shopping-tools');document.getElementById('taskFilterChips').before(this.bar);
+      this.topAction=document.getElementById('listTopAction')||this.bar;
       this.quickBar=node('div',undefined,'shopping-quick-tools');document.getElementById('quickAccordion').before(this.quickBar);
+      this.quickTopAction=document.getElementById('quickTopAction')||this.quickBar;
       this.detail=node('div',undefined,'shopping-category-editor');document.getElementById('taskDetailText').after(this.detail);
       this.kindField=node('label','Tipo da lista','shopping-kind-field');this.kindSelect=select([['','Tarefas'],...Object.entries(C.kinds)],'','Tipo da lista');this.kindField.append(this.kindSelect);document.querySelector('#modalBackdrop .modal-body').append(this.kindField);
       this.changed();
@@ -107,11 +109,12 @@
     mode(){return 'categories';}
     setCreationMode(mode,kind){const toHouse=this.homeScope==='household'&&!!this.store.householdId;this.kindField.hidden=mode!=='create';this.kindSelect.options[0].disabled=toHouse;this.kindSelect.value=kind||(toHouse?'mercado':'');}
     renderBar(list){
-      this.bar.replaceChildren();if(!list?.kind){
-        if(list)this.bar.append(button('Organizar como compra',()=>this.chooseKind(list)));return;
+      this.topAction.replaceChildren();this.bar.replaceChildren();if(!list?.kind){
+        if(list)this.topAction.append(button('Organizar como compra',()=>this.chooseKind(list)));return;
       }
       if(this.isLocked(list)){
         if(!list.closedAt)this.bar.append(node('small','Aguardando sincronização','shopping-sync-status'));
+        else this.bar.append(node('small',`Compra finalizada em ${new Date(list.closedAt).toLocaleDateString('pt-BR',{day:'numeric',month:'long'})}. A lista fica só para consulta.`,'shopping-closed-note'));
       }else{
         const suggestions=this.getSuggestions(list.kind,list.id,this.items(list));
         this.bar.append(button(`Sugestões · ${suggestions.length}`,()=>this.openSuggestions(list.kind,list.id),'btn shopping-suggestions'),button('Finalizar compra',()=>this.openFinish(list),'btn primary shopping-finish'));
@@ -175,9 +178,9 @@
     items(list){return (list.tasks||[]).filter(t=>!t.deletedAt).map(t=>t.shopping||{productKey:C.keyFor(t.text)});}
     getSuggestions(kind,scope,items){return C.suggestions({history:this.store.history(),kind,currentItems:items,otherLists:this.b.lists().filter(l=>l.id!==scope),preferences:this.store.data.preferences,dismissed:this.store.data.dismissed[scope]||[]});}
     renderQuick(kind){
-      this.quickBar.replaceChildren();if(!kind)return;
+      this.quickTopAction.replaceChildren();this.quickBar.replaceChildren();if(!kind)return;
       const count=this.getSuggestions(kind,'draft_'+kind,this.b.quickItems()).length;
-      this.quickBar.append(button(`Sugestões · ${count}`,()=>this.openSuggestions(kind,'draft_'+kind),'btn shopping-suggestions'));
+      this.quickTopAction.append(button(`Sugestões · ${count}`,()=>this.openSuggestions(kind,'draft_'+kind),'btn shopping-suggestions'));
       for(const item of this.quickExtras[kind]||[])this.quickBar.append(button('✓ '+item.text+' · Remover',()=>{this.quickExtras[kind]=this.quickExtras[kind].filter(i=>i.productKey!==item.productKey);this.b.refreshQuick();}));
     }
     resetQuick(){this.quickExtras={};for(const key of Object.keys(this.store.data.dismissed))if(key.startsWith('draft_'))delete this.store.data.dismissed[key];this.store.persist();}
@@ -215,10 +218,13 @@
       const previous=this.store.history().find(p=>!p.deletedAt && (p.sourceRef||p.listId)===(list.sourceRef||list.id));
       const expected=M.fingerprint(list), openedAt=previous?.occurredAt||Date.now(), openedDate=dateValue(openedAt);
       this.open('Finalizar compra',body=>{
-        const tasks=list.tasks.filter(t=>!t.deletedAt);body.append(node('p',`${tasks.filter(t=>t.done&&!t.notHave).length} comprados · ${tasks.filter(t=>t.notHave).length} não encontrados · ${tasks.filter(t=>!t.done).length} pendentes`));
+        const tasks=list.tasks.filter(t=>!t.deletedAt);const summary=node('div',undefined,'shopping-finish-summary');
+        for(const [count,label] of [[tasks.filter(t=>t.done&&!t.notHave).length,'comprados'],[tasks.filter(t=>t.notHave).length,'não encontrados'],[tasks.filter(t=>!t.done).length,'pendentes']]){const stat=node('span');stat.append(node('strong',String(count)),document.createTextNode(' '+label));summary.append(stat);}
+        body.append(summary);
         const mode=select([['complete','Compra completa'],['quick','Reposição rápida']],'complete','Modalidade da compra');body.append(mode,node('small','Reposições rápidas atualizam os produtos comprados sem contar uma rodada para os demais.'));
         const date=node('input');date.type='datetime-local';date.value=openedDate;date.max=date.value;date.setAttribute('aria-label','Data da compra');body.append(node('label','Data da compra (ajuste para registrar uma compra anterior)'),date);
-        for(const t of tasks)body.append(node('div',`${t.notHave?'Não encontrado':t.done?'Comprado':'Pendente'} · ${t.text}`,'shopping-review-item'));
+        const review=node('div',undefined,'shopping-review-list');body.append(review);
+        for(const t of tasks){const row=node('div',undefined,'shopping-review-item');row.append(node('span',t.text),node('small',t.notHave?'Não encontrado':t.done?'Comprado':'Pendente',t.notHave?'is-missing':t.done?'is-bought':''));review.append(row);}
         body.append(button('Registrar compra',()=>this.run(async()=>{
           const live=this.b.lists().find(l=>l.id===list.id);if(!live || M.fingerprint(live)!==expected){this.b.toast('A lista mudou. Revise os itens atualizados.');if(live)this.openFinish(live);return;}
           const occurredAt=date.value===openedDate?openedAt:new Date(date.value).getTime();if(!Number.isFinite(occurredAt)||occurredAt<=0||occurredAt>Date.now()+60000)throw new Error('Escolha uma data válida, até agora.');
@@ -229,7 +235,7 @@
     openHistory(){this.open('Histórico de compras',body=>{
       const history=this.store.history().filter(p=>!p.deletedAt).sort((a,b)=>b.occurredAt-a.occurredAt);
       if(!history.length)body.append(node('p','Nenhuma compra registrada. Use “Finalizar compra” em uma lista de Mercado, Farmácia ou Pet. Para registrar uma lista antiga, abra-a e escolha “Organizar como compra”.'));
-      for(const p of history){const count=p.items.filter(i=>i.outcome==='bought').length,source=p.localOnly?'Neste aparelho':'Nossa casa';const row=button('',()=>this.editPurchase(p),'shopping-history-row');row.append(node('strong',p.title),node('small',`${source} · ${new Date(p.occurredAt).toLocaleString('pt-BR')} · ${C.kinds[p.kind]} · ${p.mode==='quick'?'Reposição rápida':'Compra completa'}`),node('span',`${count} ${count===1?'item comprado':'itens comprados'}`));body.append(row);}
+      for(const p of history){const count=p.items.filter(i=>i.outcome==='bought').length,source=p.localOnly?'Neste aparelho':'Nossa casa';const row=button('',()=>this.editPurchase(p),'shopping-history-row');row.append(node('strong',p.title),node('small',`${source} · ${new Date(p.occurredAt).toLocaleString('pt-BR',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})} · ${C.kinds[p.kind]} · ${p.mode==='quick'?'Reposição rápida':'Compra completa'}`),node('span',`${count} ${count===1?'item comprado':'itens comprados'}`));body.append(row);}
     });}
     editPurchase(p){this.open('Revisar compra',body=>{
       body.append(node('p',p.title));const mode=select([['complete','Compra completa'],['quick','Reposição rápida']],p.mode,'Modalidade');const date=node('input');date.type='datetime-local';date.value=dateValue(p.occurredAt);date.setAttribute('aria-label','Data da compra');body.append(mode,date);

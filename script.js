@@ -303,6 +303,7 @@
       const appSubtitle = el('appSubtitle');
       const appMenuBtn = el('appMenuBtn');
       const appMenu = el('appMenu');
+      const appMenuScrim = el('appMenuScrim');
       const shoppingHistoryAction = el('shoppingHistoryAction');
       const shoppingSettingsAction = el('shoppingSettingsAction');
       const selectTasksAction = el('selectTasksAction');
@@ -769,6 +770,7 @@
       const taskDetailCheckbox = el('taskDetailCheckbox');
       const taskDetailText = el('taskDetailText');
       const taskDetailListName = el('taskDetailListName');
+      const taskDetailStatusLabel = el('taskDetailStatusLabel');
       const taskPriorityOptions = el('taskPriorityOptions');
       const taskPhotoGrid = el('taskPhotoGrid');
       const photoLightbox = el('photoLightbox');
@@ -974,6 +976,7 @@
         confirmMessage.textContent = config.message;
         confirmPrimary.textContent = config.confirmText;
         confirmCancel.textContent = config.cancelText;
+        confirmPrimary.classList.toggle('danger', !!config.danger);
         confirmBackdrop.style.display='flex';
         confirmBackdrop.classList.add('show');
         lockScroll();
@@ -1440,6 +1443,7 @@
           document.body.classList.toggle('quick-list-screen-active', activeScreen===screenQuickList);
           document.body.classList.toggle('list-detail-screen-active', activeScreen===screenListDetail);
           document.body.classList.toggle('task-detail-screen-active', activeScreen===screenTaskDetail);
+          updateScreenTone(activeScreen);
         }
         if(activeScreen===screenLists){
           updateSubtitle();
@@ -2618,14 +2622,76 @@
         return (pref === 'dark' || (pref === 'system' && prefersDark)) ? 'dark' : 'light';
       }
 
-      function updateThemeColorMeta(resolvedTheme){
+      // A barra do sistema acompanha a cor do topo da tela aberta.
+      function updateThemeColorMeta(){
         try{
           const themeMeta = document.querySelector('meta[name="theme-color"]');
-          if(themeMeta){
-            themeMeta.setAttribute('content', resolvedTheme === 'dark' ? '#05080C' : '#F3F4F6');
-          }
+          const topColor = getComputedStyle(document.body).getPropertyValue('--screen-top').trim();
+          if(themeMeta && topColor){ themeMeta.setAttribute('content', topColor); }
         }catch(_){ }
       }
+
+      // ===== CORES DAS LISTAS =====
+      // A cor sai do id e da ordem de criação: é a mesma nos aparelhos que compartilham a lista.
+      const LIST_TONES = ['coral', 'banana', 'ceu', 'folha', 'goiaba'];
+      const KIND_TONES = { mercado:'banana', farmacia:'folha', pet:'goiaba' };
+
+      function getListTones(){
+        const tones = new Map();
+        [false, true].forEach((isHousehold)=>{
+          let previous = '';
+          lists.filter((list)=> list && !!list.householdId === isHousehold)
+            .sort((a, b)=> compareListsByCreation(b, a))
+            .forEach((list)=>{
+              const hash = getStableHash(list.id);
+              let tone = KIND_TONES[list.kind] || LIST_TONES[hash % LIST_TONES.length];
+              if(tone === previous){
+                const others = LIST_TONES.filter((name)=> name !== previous);
+                tone = others[hash % others.length];
+              }
+              tones.set(list.id, tone);
+              previous = tone;
+            });
+        });
+        return tones;
+      }
+
+      function updateScreenTone(activeScreen){
+        let tone = '';
+        if(activeScreen === screenListDetail || activeScreen === screenTaskDetail){
+          tone = getListTones().get(currentListId) || LIST_TONES[0];
+        } else if(activeScreen === screenQuickList){
+          tone = KIND_TONES[activeQuickTemplateId] || '';
+        }
+        if(tone){ document.body.dataset.tone = tone; }
+        else { delete document.body.dataset.tone; }
+        updateThemeColorMeta();
+      }
+
+      // Títulos grandes: a letra diminui conforme o texto cresce, sem medir a tela.
+      function fitTitle(element, options){
+        const text = String(element.textContent || '').trim();
+        const longestWord = Math.max(1, ...text.split(/\s+/).map((word)=> word.length));
+        const width = 350, letter = 0.56;
+        const byWord = width / (longestWord * letter);
+        const byLines = (width * options.lines) / (Math.max(1, text.length) * letter * 1.35);
+        const size = Math.round(Math.max(options.min, Math.min(options.max, byWord, byLines)));
+        element.style.fontSize = `min(${size}px, ${(size / 3.9).toFixed(2)}vw)`;
+      }
+
+      function keepTitleFitted(element, options){
+        if(!element){ return; }
+        const update = ()=> fitTitle(element, options());
+        update();
+        if(typeof MutationObserver === 'function'){
+          new MutationObserver(update).observe(element, { childList:true, characterData:true, subtree:true });
+        }
+      }
+
+      const getListTitleFit = ()=>{
+        const list = lists.find((entry)=> entry && entry.id===currentListId);
+        return { max: list && list.kind ? 56 : 84, min: 30, lines: 2 };
+      };
 
       function updateThemeToggleLabel(){
         if(!themeToggleAction){ return; }
@@ -2642,7 +2708,7 @@
         themePreference = normalizeThemePreference(preference);
         const resolvedTheme = getResolvedTheme(themePreference);
         document.documentElement.classList.toggle('dark', resolvedTheme === 'dark');
-        updateThemeColorMeta(resolvedTheme);
+        updateThemeColorMeta();
         updateThemeToggleLabel();
         if(opts.persist){
           try{ localStorage.setItem(THEME_PREFERENCE_STORAGE_KEY, themePreference); }catch(_){ }
@@ -2667,6 +2733,8 @@
       function hideAppMenu(){
         if(!isMenuOpen) return;
         appMenu.hidden = true;
+        if(appMenuScrim){ appMenuScrim.hidden = true; }
+        document.body.classList.remove('app-menu-open');
         appMenuBtn.setAttribute('aria-expanded','false');
         document.removeEventListener('click', handleOutsideMenuClick, true);
         document.removeEventListener('keydown', handleMenuKeyDown);
@@ -2679,6 +2747,8 @@
           hideAppMenu();
         } else {
           appMenu.hidden = false;
+          if(appMenuScrim){ appMenuScrim.hidden = false; }
+          document.body.classList.add('app-menu-open');
           appMenuBtn.setAttribute('aria-expanded','true');
           isMenuOpen = true;
           document.addEventListener('click', handleOutsideMenuClick, true);
@@ -2689,7 +2759,7 @@
       }
 
       function handleOutsideMenuClick(evt){
-        if(!appMenu.contains(evt.target) && evt.target!==appMenuBtn){ hideAppMenu(); }
+        if(!appMenu.contains(evt.target) && !appMenuBtn.contains(evt.target)){ hideAppMenu(); }
       }
 
       function handleMenuKeyDown(evt){
@@ -2980,64 +3050,39 @@
         document.body.removeChild(temp);
       }
 
-      function createListIconSvg(iconName){
-        const svg = document.createElementNS(SVG_NS, 'svg');
-        svg.setAttribute('viewBox', '0 0 24 24');
-        svg.setAttribute('aria-hidden', 'true');
-        svg.setAttribute('focusable', 'false');
-        svg.setAttribute('fill', 'none');
-
-        const addPath = (d, options)=>{
-          const path = document.createElementNS(SVG_NS, 'path');
-          path.setAttribute('d', d);
-          path.setAttribute('stroke', 'currentColor');
-          path.setAttribute('stroke-width', options && options.width ? String(options.width) : '1.8');
-          path.setAttribute('stroke-linecap', 'round');
-          path.setAttribute('stroke-linejoin', 'round');
-          if(options && options.fill){ path.setAttribute('fill', 'currentColor'); }
-          svg.appendChild(path);
-        };
-
-        if(iconName === 'book'){
-          addPath('M7 4.5h8.5A2.5 2.5 0 0 1 18 7v12.5H8.5A2.5 2.5 0 0 1 6 17V6.5A2 2 0 0 1 8 4.5Z');
-          addPath('M8.5 17H18');
-          addPath('M9 8h5');
-        } else if(iconName === 'bulb'){
-          addPath('M9 18h6');
-          addPath('M10 21h4');
-          addPath('M8.5 13.5c-1.2-1-2-2.5-2-4.2A5.5 5.5 0 0 1 12 3.8a5.5 5.5 0 0 1 5.5 5.5c0 1.7-.8 3.2-2 4.2-.8.7-1.2 1.5-1.2 2.5H9.7c0-1-.4-1.8-1.2-2.5Z');
-        } else {
-          addPath('M8.5 7.5V6.2A2.2 2.2 0 0 1 10.7 4h2.6a2.2 2.2 0 0 1 2.2 2.2v1.3');
-          addPath('M5.5 8h13A1.5 1.5 0 0 1 20 9.5v7A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5v-7A1.5 1.5 0 0 1 5.5 8Z');
-          addPath('M9.5 13h5');
-          addPath('M12 10.8v4.4');
-        }
-
-        return svg;
-      }
-
-      function createChevronIconSvg(){
+      function createCheckIconSvg(){
         const svg = document.createElementNS(SVG_NS, 'svg');
         svg.setAttribute('viewBox', '0 0 24 24');
         svg.setAttribute('aria-hidden', 'true');
         svg.setAttribute('focusable', 'false');
         svg.setAttribute('fill', 'none');
         const path = document.createElementNS(SVG_NS, 'path');
-        path.setAttribute('d', 'M9 5l7 7-7 7');
+        path.setAttribute('d', 'M5 12.5l4.5 4.5L19 7.5');
         path.setAttribute('stroke', 'currentColor');
-        path.setAttribute('stroke-width', '2.4');
+        path.setAttribute('stroke-width', '3.4');
         path.setAttribute('stroke-linecap', 'round');
         path.setAttribute('stroke-linejoin', 'round');
         svg.appendChild(path);
         return svg;
       }
 
-      const LIST_VISUAL_PRESETS = [
-        { icon: 'briefcase', className: 'list-icon-blue', terms: ['projeto', 'design', 'trabalho'] },
-        { icon: 'book', className: 'list-icon-purple', terms: ['matematica', 'estudo', 'aula'] },
-        { icon: 'bulb', className: 'list-icon-yellow', terms: ['ideias', 'ideia', 'conteudo', 'criativo'] },
-        { icon: 'book', className: 'list-icon-green', terms: ['leitura', 'livro'] }
-      ];
+      // Um traço por tarefa; em listas longas, uma barra só.
+      function createListProgress(completedCount, totalCount){
+        const progress = document.createElement('span');
+        progress.className = 'list-progress';
+        progress.setAttribute('aria-hidden', 'true');
+        const segments = totalCount > 0 && totalCount <= 12 ? totalCount : 1;
+        for(let index = 0; index < segments; index += 1){
+          const segment = document.createElement('span');
+          if(segments > 1 || totalCount === 1){
+            segment.className = index < completedCount ? 'filled' : '';
+          } else if(totalCount){
+            segment.style.setProperty('--fill', `${Math.round((completedCount / totalCount) * 100)}%`);
+          }
+          progress.appendChild(segment);
+        }
+        return progress;
+      }
 
       function normalizeListMatchText(value){
         try{
@@ -3048,14 +3093,6 @@
         }catch(_){
           return String(value || '').toLowerCase();
         }
-      }
-
-      function getListVisualConfig(list, index){
-        const title = normalizeListMatchText(list && list.title);
-        const matched = LIST_VISUAL_PRESETS.find((preset)=>
-          preset.terms.some((term)=> title.includes(term))
-        );
-        return matched || LIST_VISUAL_PRESETS[index % LIST_VISUAL_PRESETS.length];
       }
 
       function getVisibleListTasks(list){
@@ -3101,16 +3138,6 @@
         }
       }
 
-      function createListDateDivider(timestamp){
-        const divider = document.createElement('div');
-        divider.className = 'list-date-divider';
-        const label = document.createElement('span');
-        label.className = 'list-date-divider-label';
-        label.textContent = formatListDateDivider(timestamp);
-        divider.appendChild(label);
-        return divider;
-      }
-
       function isListFinished(list){
         const tasks = getVisibleListTasks(list);
         return tasks.length > 0 && tasks.every((task)=> !!task.done);
@@ -3122,42 +3149,6 @@
         return String(b && b.id || '').localeCompare(String(a && a.id || ''));
       }
 
-      const LIST_INITIAL_GRADIENT_COLORS = [
-        '#2563EB',
-        '#7C3AED',
-        '#EC4899',
-        '#F97316',
-        '#FACC15',
-        '#22C55E',
-        '#14B8A6',
-        '#06B6D4',
-        '#60A5FA',
-        '#A78BFA',
-        '#F472B6',
-        '#FDBA74',
-        '#FDE68A',
-        '#86EFAC',
-        '#67E8F9',
-        '#F87171'
-      ];
-
-      function getListInitials(title){
-        const value = String(title || '').trim();
-        let source = value;
-        try{
-          const match = value.match(/[\p{L}\p{N}]+/u);
-          if(match && match[0]){ source = match[0]; }
-        }catch(_){
-          const fallback = value.match(/[A-Za-z0-9À-ÿ]+/);
-          if(fallback && fallback[0]){ source = fallback[0]; }
-        }
-        const chars = Array.from(source).filter((char)=> char.trim()).slice(0, 2);
-        if(chars.length===0){ return 'Li'; }
-        const first = chars[0].toLocaleUpperCase('pt-BR');
-        const second = chars[1] ? chars[1].toLocaleLowerCase('pt-BR') : '';
-        return `${first}${second}`;
-      }
-
       function getStableHash(value){
         const normalized = normalizeListMatchText(value);
         let hash = 0;
@@ -3165,62 +3156,6 @@
           hash = (hash * 31 + normalized.charCodeAt(index)) >>> 0;
         }
         return hash;
-      }
-
-      function hexToRgb(hex){
-        const value = String(hex || '').replace('#', '');
-        if(value.length !== 6){ return { r:0, g:0, b:0 }; }
-        return {
-          r: parseInt(value.slice(0, 2), 16),
-          g: parseInt(value.slice(2, 4), 16),
-          b: parseInt(value.slice(4, 6), 16)
-        };
-      }
-
-      function getRelativeLuminance(hex){
-        const rgb = hexToRgb(hex);
-        const channels = [rgb.r, rgb.g, rgb.b].map((channel)=>{
-          const value = channel / 255;
-          return value <= 0.03928 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
-        });
-        return (0.2126 * channels[0]) + (0.7152 * channels[1]) + (0.0722 * channels[2]);
-      }
-
-      function getListInitialGradientConfig(list, index){
-        const seed = `${list && list.id ? list.id : index}|${list && list.title ? list.title : ''}`;
-        const hash = getStableHash(seed);
-        const palette = LIST_INITIAL_GRADIENT_COLORS;
-        const colorCount = 2 + (hash % 2);
-        const colors = [];
-        let cursor = hash % palette.length;
-        let step = ((hash >>> 5) % (palette.length - 1)) + 1;
-        if(step % 2 === 0){ step += 1; }
-        while(colors.length < colorCount){
-          const color = palette[cursor % palette.length];
-          if(!colors.includes(color)){ colors.push(color); }
-          cursor += step;
-        }
-        const angle = 120 + (hash % 61);
-        const stops = colors.length === 2
-          ? `${colors[0]} 0%, ${colors[1]} 100%`
-          : `${colors[0]} 0%, ${colors[1]} 52%, ${colors[2]} 100%`;
-        const luminance = colors.reduce((sum, color)=> sum + getRelativeLuminance(color), 0) / colors.length;
-        const isLight = luminance >= 0.48;
-        return {
-          background: `linear-gradient(${angle}deg, ${stops})`,
-          color: isLight ? '#111827' : '#FFFFFF',
-          shadow: isLight ? '0 1px 0 rgba(255,255,255,0.55)' : '0 1px 2px rgba(0,0,0,0.28)',
-          ring: isLight ? 'inset 0 0 0 1px rgba(15,23,42,0.04)' : 'inset 0 0 0 1px rgba(255,255,255,0.20)'
-        };
-      }
-
-      function applyListInitialGradient(element, list, index){
-        if(!element){ return; }
-        const config = getListInitialGradientConfig(list, index);
-        element.style.setProperty('--list-initial-gradient', config.background);
-        element.style.setProperty('--list-initial-color', config.color);
-        element.style.setProperty('--list-initial-shadow', config.shadow);
-        element.style.setProperty('--list-initial-ring', config.ring);
       }
 
       const TASK_FILTERS = [
@@ -3259,18 +3194,6 @@
         if(normalized === 'all'){ delete taskFilterByList[listId]; }
         else { taskFilterByList[listId] = normalized; }
         saveTaskFilterState();
-      }
-
-      function createPriorityFlagSvg(){
-        const svg = document.createElementNS(SVG_NS, 'svg');
-        svg.setAttribute('viewBox', '0 0 24 24');
-        svg.setAttribute('aria-hidden', 'true');
-        svg.setAttribute('focusable', 'false');
-        const path = document.createElementNS(SVG_NS, 'path');
-        path.setAttribute('d', 'M6 21V4h10l.8 2H20v9h-7l-.8-2H8v8H6Z');
-        path.setAttribute('fill', 'currentColor');
-        svg.appendChild(path);
-        return svg;
       }
 
       const TASK_PRIORITY_META = Object.freeze({
@@ -3555,6 +3478,7 @@
           const card = document.createElement('button');
           card.type = 'button';
           card.className = 'quick-template-card';
+          card.dataset.tone = KIND_TONES[template.id] || LIST_TONES[0];
           card.setAttribute('aria-label', `${template.title}. ${template.subtitle || ''}`.trim());
           if(template.image){
             card.style.setProperty('--quick-template-bg', `url("${template.image}")`);
@@ -3694,6 +3618,7 @@
         if(shopping) shopping.renderQuick(activeQuickTemplateId);
         const template = getQuickTemplateById(activeQuickTemplateId);
         if(!quickListTitle || !quickListSubtitle || !quickBuilder){ return; }
+        if(screenQuickList.classList.contains('active')){ updateScreenTone(screenQuickList); }
         if(!template){
           quickListTitle.textContent = 'Pré-listas';
           quickListSubtitle.textContent = 'Mercado, farmácia e pet';
@@ -3838,40 +3763,41 @@
         listsContainer.appendChild(heading);
 
         const todayKey = getLocalDateKey(nowTs());
-        let currentDateKey = '';
-        // Listas não finalizadas ficam sempre no topo; as finalizadas vão para o fim, esmaecidas.
+        const tones = getListTones();
+        // Listas não finalizadas ficam sempre no topo; as finalizadas vão para o fim, numa faixa neutra.
         const sortedLists = visibleLists.slice().sort(compareListsByCreation);
         const pendingLists = sortedLists.filter((l)=> !isListFinished(l));
         const finishedLists = sortedLists.filter((l)=> isListFinished(l));
-        let finishedHeaderShown = false;
+        listsContainer.dataset.density = pendingLists.length > 5 ? 'compact' : (pendingLists.length > 3 ? 'medium' : 'large');
+        let finishedSection = null;
+        let previousTone = '';
+        if(finishedLists.length){
+          finishedSection = document.createElement('section');
+          finishedSection.className = 'lists-finished';
+          const finishedLabel = document.createElement('h3');
+          finishedLabel.className = 'lists-finished-title';
+          finishedLabel.textContent = 'Finalizadas';
+          finishedSection.appendChild(finishedLabel);
+        }
         pendingLists.concat(finishedLists).forEach((l)=>{
           const isFinished = isListFinished(l);
-          if(isFinished && !finishedHeaderShown){
-            finishedHeaderShown = true;
-            const finishedDivider = document.createElement('div');
-            finishedDivider.className = 'list-date-divider list-finished-divider';
-            const finishedLabel = document.createElement('span');
-            finishedLabel.className = 'list-date-divider-label';
-            finishedLabel.textContent = 'Finalizadas';
-            finishedDivider.appendChild(finishedLabel);
-            listsContainer.appendChild(finishedDivider);
-          }
           const createdAt = getListCreatedAt(l);
-          const createdDateKey = getLocalDateKey(createdAt);
-          if(!isFinished && createdDateKey !== currentDateKey){
-            if(createdDateKey !== todayKey){
-              listsContainer.appendChild(createListDateDivider(createdAt));
-            }
-            currentDateKey = createdDateKey;
-          }
+          const createdLabel = getLocalDateKey(createdAt) === todayKey ? '' : formatListDateDivider(createdAt);
           const visibleTasks = getVisibleListTasks(l);
           const totalTasks = visibleTasks.length;
           const completedTasks = visibleTasks.filter((task)=> !!task.done).length;
+          const remainingTasks = totalTasks - completedTasks;
 
           const card = document.createElement('div');
           card.className = isFinished ? 'list-card is-finished' : 'list-card';
           card.tabIndex=0;
           card.dataset.id = l.id; // Atributo data para sorting
+          if(!isFinished){
+            const tone = tones.get(l.id) || LIST_TONES[0];
+            card.dataset.tone = tone;
+            if(tone === previousTone){ card.classList.add('same-tone'); }
+            previousTone = tone;
+          }
           card.addEventListener('click', ()=> openList(l.id));
           card.addEventListener('keydown', (event)=>{
             if(event.key === 'Enter' || event.key === ' '){
@@ -3883,16 +3809,7 @@
           const bodyButton = document.createElement('button');
           bodyButton.type = 'button';
           bodyButton.className = 'list-card-body';
-          bodyButton.setAttribute('aria-label', `Abrir lista ${l.title}, ${formatListProgress(completedTasks, totalTasks)}`);
-
-          const ico = document.createElement('div');
-          ico.className='list-icon list-initial';
-          ico.setAttribute('aria-hidden', 'true');
-          ico.textContent = getListInitials(l.title);
-          applyListInitialGradient(ico, l, lists.indexOf(l));
-
-          const content = document.createElement('div');
-          content.className = 'list-card-content';
+          bodyButton.setAttribute('aria-label', `Abrir lista ${l.title}, ${formatListProgress(completedTasks, totalTasks)}${createdLabel ? `, criada em ${createdLabel}` : ''}`);
 
           const txt = document.createElement('div');
           txt.className='list-title';
@@ -3900,27 +3817,29 @@
 
           const countEl = document.createElement('p');
           countEl.className='list-counter';
-          countEl.textContent = formatListProgress(completedTasks, totalTasks);
+          countEl.textContent = formatListProgress(completedTasks, totalTasks) + (createdLabel ? ` · ${createdLabel}` : '');
 
-          const progressEl = document.createElement('span');
-          progressEl.className = 'list-progress';
-          progressEl.setAttribute('aria-hidden', 'true');
-          const progressFill = document.createElement('span');
-          progressFill.style.width = `${totalTasks ? Math.round((completedTasks / totalTasks) * 100) : 0}%`;
-          progressEl.appendChild(progressFill);
-
-          content.appendChild(txt);
-          content.appendChild(countEl);
-          content.appendChild(progressEl);
-
-          bodyButton.appendChild(ico);
-          bodyButton.appendChild(content);
+          bodyButton.appendChild(txt);
+          bodyButton.appendChild(countEl);
+          if(!isFinished){ bodyButton.appendChild(createListProgress(completedTasks, totalTasks)); }
 
           const openButton = document.createElement('button');
           openButton.type = 'button';
           openButton.className = 'list-card-open';
-          openButton.setAttribute('aria-label', `Abrir lista ${l.title}`);
-          openButton.appendChild(createChevronIconSvg());
+          openButton.setAttribute('aria-label', isFinished ? `Abrir lista ${l.title}` : `Abrir lista ${l.title}, ${remainingTasks} a fazer`);
+          if(isFinished){
+            openButton.appendChild(createCheckIconSvg());
+          } else {
+            const remainingEl = document.createElement('span');
+            remainingEl.className = 'list-remaining';
+            remainingEl.dataset.digits = String(String(remainingTasks).length);
+            remainingEl.textContent = String(remainingTasks);
+            const remainingLabel = document.createElement('span');
+            remainingLabel.className = 'list-remaining-label';
+            remainingLabel.textContent = 'a fazer';
+            openButton.appendChild(remainingEl);
+            openButton.appendChild(remainingLabel);
+          }
           openButton.addEventListener('pointerdown', (event)=>{
             event.stopPropagation();
           });
@@ -3935,8 +3854,9 @@
           card.appendChild(bodyButton);
           card.appendChild(openButton);
 
-          listsContainer.appendChild(card);
+          (isFinished ? finishedSection : listsContainer).appendChild(card);
         });
+        if(finishedSection){ listsContainer.appendChild(finishedSection); }
         
         // A exibição é cronológica; não há reordenação manual de listas.
       }
@@ -4247,6 +4167,7 @@
         if(task.done){ taskDetailCheckbox.classList.add('checked'); taskDetailCheckbox.innerHTML='✓'; }
         else { taskDetailCheckbox.classList.remove('checked'); taskDetailCheckbox.innerHTML=''; }
         setCheckedMark(taskDetailCheckbox, !!task.done);
+        updateTaskDetailStatus(task);
         showScreen(screenTaskDetail);
         if(opts.fromHistory){
           renderTasks();
@@ -4259,6 +4180,16 @@
       function placeCaretAtEnd(el){
         if(!el) return;
         const range = document.createRange(); const sel = window.getSelection(); range.selectNodeContents(el); range.collapse(false); sel.removeAllRanges(); sel.addRange(range);
+      }
+
+      // "Feijão - 2 pacotes" em lista de compra: o nome e a quantidade aparecem separados.
+      function getTaskQuantity(task){
+        const list = lists.find((entry)=> entry && entry.id===currentListId);
+        const text = String(task && task.text || '');
+        if(!list || !list.kind){ return null; }
+        const name = window.ShoppingCore.baseName(text);
+        const match = name && name !== text.trim() && text.match(/\s+-\s+(\d+(?:[.,]\d+)?)\s+(\S+)\s*$/);
+        return match ? { name, value: match[1], unit: match[2] } : null;
       }
 
       function buildTaskElement(task, isDone, priorityMeta, duplicateCounts){
@@ -4349,7 +4280,8 @@
 
         const txt = document.createElement('div');
         txt.className = 'text';
-        txt.textContent = task.text;
+        const quantity = getTaskQuantity(task);
+        txt.textContent = quantity ? quantity.name : task.text;
         titleRow.appendChild(txt);
 
         const visiblePhotoCount = getVisiblePhotos(task).length;
@@ -4377,13 +4309,24 @@
           }
           titleRow.appendChild(indicators);
         }
+        if(quantity){
+          const quantityEl = document.createElement('span');
+          quantityEl.className = 'task-quantity';
+          const quantityValue = document.createElement('strong');
+          quantityValue.textContent = quantity.value;
+          quantityEl.appendChild(quantityValue);
+          quantityEl.appendChild(document.createTextNode(` ${quantity.unit}`));
+          titleRow.appendChild(quantityEl);
+        }
         content.appendChild(titleRow);
 
         if(priorityMeta){
           const priority = document.createElement('span');
           priority.className = `task-priority ${priorityMeta.className}`;
-          priority.appendChild(createPriorityFlagSvg());
-          priority.appendChild(document.createTextNode(priorityMeta.label));
+          priority.title = priorityMeta.label;
+          priority.setAttribute('role', 'img');
+          priority.setAttribute('aria-label', priorityMeta.label);
+          priority.textContent = priorityMeta.shortLabel;
           content.appendChild(priority);
         }
 
@@ -4422,6 +4365,13 @@
       function setCheckedMark(buttonEl, checked){
         if(!buttonEl){ return; }
         buttonEl.innerHTML = checked ? '&#10003;' : '';
+      }
+
+      function updateTaskDetailStatus(task){
+        if(taskDetailStatusLabel){
+          taskDetailStatusLabel.textContent = !task.done ? 'Marcar como concluída' : (task.notHave ? 'Não tem' : 'Concluída');
+        }
+        if(taskDetailRow){ taskDetailRow.classList.toggle('is-done', !!task.done); }
       }
 
       // Renderizar tarefas com suporte a agrupamento visual
@@ -4525,6 +4475,11 @@
         const list = lists.find(x=>x.id===currentListId);
         if(!list) return;
         if(shopping){ shopping.prepare(list); shopping.renderBar(list); }
+        // Virar lista de compra muda a cor e o tamanho do título.
+        if(screenListDetail.classList.contains('active')){
+          updateScreenTone(screenListDetail);
+          fitTitle(currentListName, getListTitleFit());
+        }
         openComposer.hidden=!!shopping?.isLocked(list);
         if(selectedTaskIds.size){
           selectedTaskIds = new Set(Array.from(selectedTaskIds).filter((taskId)=> !!findTaskById(list, taskId, false)));
@@ -4849,6 +4804,7 @@
           if(task.done){ taskDetailCheckbox.classList.add('checked'); taskDetailCheckbox.innerHTML='✓'; }
           else{ taskDetailCheckbox.classList.remove('checked'); taskDetailCheckbox.innerHTML=''; }
           setCheckedMark(taskDetailCheckbox, !!task.done);
+          updateTaskDetailStatus(task);
           // keep user on task detail
         }
       }
@@ -5259,6 +5215,13 @@
         });
       }
 
+      // A linha inteira responde ao toque, não só o círculo.
+      if(taskDetailRow){
+        taskDetailRow.addEventListener('click', (event)=>{
+          if(!taskDetailCheckbox.contains(event.target) && !taskDetailCheckbox.disabled){ taskDetailCheckbox.click(); }
+        });
+      }
+
       // task detail checkbox toggle
       taskDetailCheckbox.addEventListener('click', ()=>{
         if(!currentTaskId || !currentListId) return;
@@ -5306,7 +5269,8 @@
             title: 'Excluir tarefa',
             message: `Excluir "${task.text || 'esta tarefa'}"? Essa ação não pode ser desfeita.`,
             confirmText: 'Excluir',
-            cancelText: 'Cancelar'
+            cancelText: 'Cancelar',
+            danger: true
           });
           if(ok){ deleteTask(task.id); }
         });
@@ -5425,7 +5389,8 @@
             title: 'Excluir lista',
             message: `Excluir "${title}"? Essa ação não pode ser desfeita.`,
             confirmText: 'Excluir',
-            cancelText: 'Cancelar'
+            cancelText: 'Cancelar',
+            danger: true
           });
           if(!ok) return;
           await deleteCurrentList();
@@ -5436,7 +5401,7 @@
           hideAppMenu();
           const confirmReset = await showConfirmDialog({
             title: 'Limpar cache local',
-            message: 'Isso limpará todos os dados locais e recarregará o app. Deseja continuar?',
+            message: 'O app será baixado de novo e aberto outra vez. Suas listas, fotos e compras continuam salvas.',
             confirmText: 'Limpar',
             cancelText: 'Cancelar'
           });
@@ -6212,6 +6177,8 @@
           try{ window.history.back(); }catch(_){ }
         });
       }
+      keepTitleFitted(currentListName, getListTitleFit);
+      keepTitleFitted(taskDetailText, ()=>({ max: 60, min: 26, lines: 3 }));
       window.addEventListener('popstate', handlePopState);
       initHistory();
       preventNativeZoom();
